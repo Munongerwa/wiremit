@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # I use PostgreSQL as the application's database.
+  db:
+    image: postgres:15-alpine # I use the lightweight official PostgreSQL 15 image.
+    environment:
+      # I read these values from .env, with local development defaults.
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: ${DB_NAME:-wiremit}
+    ports:
+      - "5432:5432" # I expose PostgreSQL on port 5432.
+    volumes:
+      # I mount the schema and seed files so PostgreSQL loads them on first startup.
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./sql/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql
+    healthcheck:
+      # I check that PostgreSQL is ready before the API starts.
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # I keep the FastAPI application in a separate service.
+  api:
+    build: . # I build the API image from this directory.
+    ports:
+      - "8000:8000"
+    environment:
+      # I point the API to the database service on the Docker network.
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-wiremit}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      DB_PORT: 5432
+    depends_on:
+      db:
+        # I wait for the database health check to pass before starting the API.
+        condition: service_healthy

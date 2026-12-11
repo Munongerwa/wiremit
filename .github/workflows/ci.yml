@@ -1,0 +1,27 @@
+name: CI Pipeline
+
+# I configured this workflow to start on pushes and pull requests targeting main or master.
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest # I ran the job on a fresh Ubuntu virtual machine.
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4 # I checked out the repository code for the job.
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11' # I set up Python 3.11.
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt # I installed the project dependencies.
+
+      - name: Run tests
+        run: pytest # I ran the automated tests; the database calls are mocked with @patch.
